@@ -200,7 +200,7 @@ if (!calm && window.gsap && window.ScrollTrigger) {
   $("thumbs").querySelectorAll(".shot").forEach((shot) => {
     gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: scrub(shot, "top 98%", "top 45%") })
       .fromTo(shot, { clipPath: "inset(22% 30% 22% 30%)" }, { clipPath: "inset(0% 0% 0% 0%)" }, 0)
-      .from(shot.querySelector("img"), { scale: 1.4 }, 0);
+      .fromTo(shot.querySelector("img"), { scale: 1.4 }, { scale: 1 }, 0);
   });
 
   // Services: he rises into the section while each service lights up in turn
