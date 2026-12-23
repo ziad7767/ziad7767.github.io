@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+const calm = !document.documentElement.classList.contains("go"); // decided in the page head
 
 // ---------- Videos and thumbnails (edit them in projects.js) ----------
 const make = (tag, cls, text) => {
@@ -39,6 +40,30 @@ const show = (p) => {
   $("viewer").showModal();
 };
 
+// Resting the mouse on a reel plays it silently in place.
+const preview = (card, shot, file) => {
+  let timer, clip;
+  const stop = () => {
+    clearTimeout(timer);
+    if (!clip) return;
+    clip.pause(); clip.removeAttribute("src"); clip.load(); clip.remove();
+    clip = null;
+  };
+  card.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    timer = setTimeout(() => {
+      clip = make("video", "peek");
+      clip.muted = clip.loop = clip.playsInline = true;
+      clip.onplaying = (ev) => ev.target.classList.add("on");
+      clip.src = file;
+      shot.append(clip);
+      clip.play().catch(() => {});
+    }, 220);
+  });
+  card.addEventListener("pointerleave", stop);
+  card.addEventListener("click", stop);
+};
+
 projects.forEach((p) => {
   const card = make("button", "card");
   card.type = "button";
@@ -61,6 +86,7 @@ projects.forEach((p) => {
     shot.append(clip);
   }
   if (p.video) shot.append(make("span", "play", "تشغيل"));
+  if (v.file && !calm) preview(card, shot, v.file);
 
   const head = make("span", "head");
   head.append(make("strong", "", p.title));
@@ -97,19 +123,78 @@ $("menu").onclick = () => openMenu(!$("top").classList.contains("open"));
 links.forEach((a) => a.addEventListener("click", () => openMenu(false)));
 addEventListener("keydown", (e) => { if (e.key === "Escape") openMenu(false); });
 
+// Editing timeline: one clip per section, and a playhead that follows the page
+const sections = [...document.querySelectorAll("main section")];
+const clips = sections.map((s) => {
+  const clip = make("span", "", s.id === "home" ? "البداية" : links.find((a) => a.hash === "#" + s.id).textContent);
+  $("track").append(clip);
+  return clip;
+});
+const root = document.documentElement;
+const room = () => Math.max(1, root.scrollHeight - innerHeight);
+let trackWidth = 0;
+
 const onScroll = () => {
-  $("top").classList.toggle("on", scrollY > innerHeight * 0.5);
-  let current = "";
-  document.querySelectorAll("main section").forEach((s) => {
-    if (s.getBoundingClientRect().top < innerHeight * 0.4) current = s.id;
+  const on = scrollY > innerHeight * 0.5;
+  $("top").classList.toggle("on", on);
+  $("timeline").classList.toggle("on", on);
+  let current = 0;
+  sections.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.4) current = i; });
+  links.forEach((a) => a.classList.toggle("active", a.hash === "#" + sections[current].id));
+  clips.forEach((c, i) => c.classList.toggle("active", i === current));
+
+  const at = Math.min(1, Math.max(0, scrollY / room()));
+  $("head").style.transform = `translateX(${-at * trackWidth}px)`;
+  const frame = Math.round(at * 60 * 25), two = (n) => String(n).padStart(2, "0");
+  $("code").textContent = `00:${two(Math.floor(frame / 1500))}:${two(Math.floor(frame / 25) % 60)}:${two(frame % 25)}`;
+};
+const layClips = () => {
+  const tops = sections.map((s) => s.getBoundingClientRect().top + scrollY), all = root.scrollHeight;
+  trackWidth = $("track").clientWidth;
+  clips.forEach((c, i) => {
+    const from = i ? tops[i] / all : 0, to = i + 1 < tops.length ? tops[i + 1] / all : 1;
+    c.style.right = `${from * 100}%`;
+    c.style.width = `calc(${(to - from) * 100}% - 3px)`;
   });
-  links.forEach((a) => a.classList.toggle("active", a.hash === "#" + current));
+  onScroll();
 };
 addEventListener("scroll", onScroll, { passive: true });
-onScroll();
+new ResizeObserver(layClips).observe(document.body);
+addEventListener("resize", layClips);
+layClips();
+
+// Drag to scrub through the page, click a clip to jump to its section
+let grab = null;
+$("track").addEventListener("pointerdown", (e) => {
+  if (e.button || grab) return;
+  grab = { id: e.pointerId, x: e.clientX, clip: clips.indexOf(e.target), moved: false };
+  $("track").setPointerCapture(e.pointerId);
+});
+$("track").addEventListener("pointermove", (e) => {
+  if (!grab || e.pointerId !== grab.id) return;
+  if (Math.abs(e.clientX - grab.x) > 4) grab.moved = true;
+  if (!grab.moved) return;
+  const box = $("track").getBoundingClientRect();
+  scrollTo({ top: Math.min(1, Math.max(0, (box.right - e.clientX) / box.width)) * room(), behavior: "instant" });
+});
+$("track").addEventListener("pointerup", () => {
+  if (grab && !grab.moved && grab.clip >= 0) sections[grab.clip].scrollIntoView();
+  grab = null;
+});
+$("track").addEventListener("pointercancel", () => { grab = null; });
+
+// ---------- Motion switch: the visitor can turn motion on or off ----------
+document.querySelectorAll("[data-motion]").forEach((b) => {
+  b.hidden = b.classList.contains("wake") && !calm;
+  b.textContent = calm ? "شغّل الحركة" : "أوقف الحركة";
+  b.onclick = () => {
+    try { localStorage.motion = calm ? "on" : "off"; } catch (e) { return; }
+    location.reload();
+  };
+});
 
 // ---------- Typing effect ----------
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+if (!calm) {
   const words = ["مونتير فيديو", "مصمم صور مصغرة", "صانع محتوى"];
   let w = 0, n = words[0].length, step = -1;
   $("role").classList.add("typing");
@@ -134,7 +219,6 @@ $("form").onsubmit = (e) => {
 
 // ---------- Motion ----------
 $("curtain").onclick = () => $("curtain").classList.add("gone");
-const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 if (!calm && "IntersectionObserver" in window) {
   // Quiet reveals for headings and text
@@ -156,7 +240,7 @@ if (!calm && window.gsap && window.ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
   const scrub = (trigger, start, end, amount = 0.6) => ({ trigger, start, end, scrub: amount, invalidateOnRefresh: true });
 
-  gsap.to("#progress", { "--s": 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
+  gsap.to("#progress", { scaleX: 1, ease: "none", scrollTrigger: { start: 0, end: "max", scrub: 0.3 } });
 
   // Hero: a camera move. The name drifts up behind, the portrait pushes in.
   gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: scrub(".hero", "top top", "bottom top", true) })
@@ -206,9 +290,11 @@ if (!calm && window.gsap && window.ScrollTrigger) {
   // Services: he rises into the section while each service lights up in turn
   gsap.from(".cutout", { yPercent: 26, scale: 0.92, transformOrigin: "50% 100%", ease: "none", scrollTrigger: scrub(".cutout", "top 100%", () => (innerWidth > 760 ? "bottom 100%" : "bottom 85%")) });
   document.querySelectorAll("dl div").forEach((row) => {
+    const line = make("i", "line");
     gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: scrub(row, "top 92%", "top 62%") })
-      .from(row.children, { opacity: 0.12, x: -40 }, 0)
-      .fromTo(row, { "--line": 0 }, { "--line": 1 }, 0);
+      .from([...row.children], { opacity: 0.12, x: -40 }, 0)
+      .fromTo(line, { scaleX: 0 }, { scaleX: 1 }, 0);
+    row.append(line);
   });
 
   // About: the introduction lights up word by word

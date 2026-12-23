@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>زياد | مونتير فيديو ومصمم صور مصغرة</title>
 <meta name="description" content="زياد، صانع محتوى ومونتير فيديو ومصمم صور مصغرة (Thumbnails) لليوتيوب وتيك توك ومنصات التواصل الاجتماعي.">
 <meta name="theme-color" content="#0b3a2a">
@@ -21,8 +21,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=11">
-<script>try{if(sessionStorage.seen)document.documentElement.classList.add('seen');sessionStorage.seen=1}catch(e){}</script>
+<link rel="stylesheet" href="style.css?v=12">
+<script>
+(function (c, m) {
+  try { if (sessionStorage.seen) c.add('seen'); sessionStorage.seen = 1; m = localStorage.motion; } catch (e) {}
+  // "go" = motion is on: the visitor's own choice first, then the device setting
+  if (m === 'on' || (m !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches)) c.add('go');
+})(document.documentElement.classList);
+</script>
 </head>
 <body>
 <div class="curtain" id="curtain" aria-hidden="true"><b>زياد</b><i></i><span>مونتير فيديو · صانع محتوى</span></div>
@@ -49,9 +55,10 @@
     <div class="actions">
       <a class="btn" href="#contact">ابدأ مشروعك</a>
       <a class="btn line" href="#work">شاهد أعمالي</a>
+      <button class="btn line wake" type="button" data-motion hidden>شغّل الحركة</button>
     </div>
   </div>
-  <div class="fig"><img class="me" src="images/ziad-nile.webp?v=11" alt="صورة زياد" width="885" height="1365" fetchpriority="high"></div>
+  <div class="fig"><img class="me" src="images/ziad-nile.webp?v=12" alt="صورة زياد" width="885" height="1365" fetchpriority="high"></div>
 </section>
 
 <div class="ticker" aria-hidden="true"><div><span>مونتاج فيديو</span><i>✦</i><span>موشن جرافيك</span><i>✦</i><span>صور مصغرة</span><i>✦</i><span>صناعة محتوى</span><i>✦</i><span>مونتاج فيديو</span><i>✦</i><span>موشن جرافيك</span><i>✦</i><span>صور مصغرة</span><i>✦</i><span>صناعة محتوى</span><i>✦</i><span>مونتاج فيديو</span><i>✦</i><span>موشن جرافيك</span><i>✦</i><span>صور مصغرة</span><i>✦</i><span>صناعة محتوى</span><i>✦</i><span>مونتاج فيديو</span><i>✦</i><span>موشن جرافيك</span><i>✦</i><span>صور مصغرة</span><i>✦</i><span>صناعة محتوى</span><i>✦</i></div></div>
@@ -119,8 +126,12 @@
     <a href="https://www.instagram.com/ziad_mohamd33/" target="_blank" rel="noopener">إنستجرام</a>
     <a href="https://www.facebook.com/ziad.apdo.959201" target="_blank" rel="noopener">فيسبوك</a>
   </nav>
+  <button type="button" data-motion hidden>أوقف الحركة</button>
   <a href="#home">إلى الأعلى</a>
 </footer>
+
+<!-- editing timeline: follows the scroll, and can be dragged -->
+<div class="timeline" id="timeline" aria-hidden="true"><div class="track" id="track"><b id="head"></b></div><span id="code">00:00:00:00</span></div>
 
 <dialog id="viewer" aria-label="عرض العمل">
   <button id="close">إغلاق</button>
@@ -129,7 +140,7 @@
 
 <script src="gsap.min.js"></script>
 <script src="ScrollTrigger.min.js"></script>
-<script src="projects.js?v=11"></script>
-<script src="java.js?v=11"></script>
+<script src="projects.js?v=12"></script>
+<script src="java.js?v=12"></script>
 </body>
 </html>
